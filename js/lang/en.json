@@ -520,5 +520,18 @@
 "rOut": "Output",
 "rCalc": "Calculation",
 "rNote": "Note",
-"rHold": "Touch and hold in the text, then choose Paste"
+"rHold": "Touch and hold in the text, then choose Paste",
+"cAll": "Select all",
+"cMove": "Move",
+"cMoveD": "Drag the frame with the mouse or a finger",
+"cFront": "Bring to front",
+"cBack": "Send to back",
+"cLine": "Copy line",
+"cDelLine": "Delete line of text",
+"cPage": "Copy all text of the page",
+"cNone": "The clipboard is empty",
+"cFind": "Search the menu",
+"cSpeak": "Read aloud",
+"cTr": "Translate (Google)",
+"cWeb": "Search the web"
 }

@@ -58,6 +58,8 @@ function phone(){ if(!pdf()||V().mob) return; const v=V(),H=TABS.home(); const t
 function marks(){ const v=pdf()&&V(); if(v?.mob) for(const b of v.mob.querySelectorAll('[data-tool]')) b.classList.toggle('on',v.editing&&v.tool===b.dataset.tool); }
 function tick(){ if(!pdf()||!V().pages?.length) return; const v=V(); if(document.activeElement!==pageIn) pageIn.value=v.cur()+1; pageIn.nextSibling.textContent='/ '+v.pages.length; const p=Math.round(v.s*75); zin.textContent=p+'%'; zr.value=Math.log2(Math.max(.1,v.s)); }
 
+/** All tools of an open PDF by tabs, for the menu of the right button */
+export const sections=()=>{ const N=NAMES(),IC={file:'file-text',home:'mouse-pointer-2',photo:'image',note:'message-square-text',safe:'lock',form:'clipboard-list',pages:'layers',conv:'repeat-2',review:'columns'}; return Object.keys(IC).filter(k=>k!=='home').map(k=>[IC[k],N[k],TABS[k]().flatMap(([,b,s])=>[...(b||[]),...(s||[])]).filter(q=>desk.on||q[0]!=='printer'&&q[0]!=='save').map(([i,l,f])=>[i,l,guard(f)])]); };
 export const desk={on:false,
   update(){ if(!this.on) return phone(); draw(); tick(); },
   // Start screen: empty grey field like in big editors, recent documents below

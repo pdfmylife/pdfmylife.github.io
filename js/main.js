@@ -4,7 +4,8 @@ import * as ops from './ops.js';
 import {Viewer} from './view.js';
 import {scanSession} from './scan.js';
 import {colorSheet} from './format.js';
-import {setupDesk,desk} from './desk.js';
+import {setupDesk,desk,sections} from './desk.js';
+import {setupCtx} from './ctx.js';
 // Present only inside the iPhone app: real Mail, Print and Share windows
 const AN=window.AndroidNative,MA=window.MacNative,WN=window.WinNative; const native=window.webkit?.messageHandlers?.native||MA||WN||(AN&&{postMessage:async m=>{ if(m.files){ AN.begin(); for(const f of m.files){ const e=AN.add(f.name,f.type,f.data); if(e) throw new Error(e); } } AN.run(m.op,m.text||''); }});
 const b64=u=>{ let s=''; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode(...u.subarray(i,i+32768)); return btoa(s); };
@@ -160,7 +161,7 @@ function home(){ const y=$('.home')?.scrollTop||0; const list=()=>{ const f=docs
   const nav=(k,i)=>{ const b=tbtn(i,t(k),()=>{ tab=k; home(); $('.home').scrollTop=0; },tab===k?'on':''); return b; };
   if(desk.on) return desk.home(); app.replaceChildren(main,el('nav.bar.bottom.nav',{},nav('docs','file-text'),btn('plus',t('add'),addSheet,'fab'),nav('tools','wrench'))); main.scrollTop=y; }
 
-theme(); await setLang(localStorage.lang||detectLang()); const api={run,GROUPS,tname,get view(){return view},get cur(){return cur},get docs(){return docs},openDoc,closeDoc,removeDoc,rename,importFiles,exportSheet,pagesSheet,toolsSheet,settings,newOffice,doScan,doPhotos,mergeFlow,card,home,addSheet,blank:async()=>{ const d=await busy(t('busy'),async()=>addDoc(t('blank'),await ops.blank())); if(d){ home(); await openDoc(d); } }}; setupDesk(api);
+theme(); await setLang(localStorage.lang||detectLang()); const api={sections,speak:L=>speech(L,0),run,GROUPS,tname,get view(){return view},get cur(){return cur},get docs(){return docs},openDoc,closeDoc,removeDoc,rename,importFiles,exportSheet,pagesSheet,toolsSheet,settings,newOffice,doScan,doPhotos,mergeFlow,card,home,addSheet,blank:async()=>{ const d=await busy(t('busy'),async()=>addDoc(t('blank'),await ops.blank())); if(d){ home(); await openDoc(d); } }}; setupCtx(api); setupDesk(api);
 // The storage may answer late or never: the screen opens anyway and the list is filled in when it arrives
 let shown=false; const first=()=>{ if(shown) return; shown=true; try{ home(); window.__booted?.(); }catch(e){ console.error(e); window.__bootfail?.(e); } native?.postMessage({op:'ready'}); };
 setTimeout(first,1500);
