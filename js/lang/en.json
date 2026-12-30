@@ -492,5 +492,7 @@
 "dTip": "Double-click here to open a document, or:",
 "dTip1": "drag a file into this window",
 "dTip2": "File tab → Open file",
-"dTip3": "Ctrl+O"
+"dTip3": "Ctrl+O",
+"xHint": "Tap a cell, then tap it again to edit",
+"xType": "Type text"
 }

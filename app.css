@@ -72,3 +72,4 @@ button.dot.on,.fmt button.dot.on,.obar button.dot.on{background:var(--c)!importa
 .desk .office>.bar.top{order:-3}.desk .office>.obar{order:-2}.desk .office>.xform{order:-1}.desk .rpan{scrollbar-width:none}.desk .xform textarea{height:32px;padding:4px 9px;border-radius:5px}.desk .xname{height:32px;border-radius:5px}
 @media(max-width:1500px){.rbb{min-width:50px;padding-inline:3px}.rbs{padding-right:4px;gap:4px;max-width:165px}.rpan section{padding-inline:3px}}
 @media(max-width:1120px){input.rfind{width:130px}.rtabs button{padding:0 9px}}@media(max-width:820px){input.rfind{display:none}.rtabs{scrollbar-width:thin}}
+.obar button.kbb:not(.chip):not(.fontb){background:var(--accent);color:var(--on);width:52px}.obar .fontb{flex-basis:92px}
