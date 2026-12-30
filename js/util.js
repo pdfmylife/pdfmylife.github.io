@@ -20,7 +20,8 @@ export function sheet(title,build,{onclose,full}={}){
     $('.toast')?.remove(); let done=false; const close=v=>{ if(done) return; done=true; wrap.classList.remove('in'); setTimeout(()=>wrap.remove(),240); onclose?.(v); res(v); };
     const body=el('div.sbody'); const box=el('div.sheet'+(full?'.full':''),{role:'dialog','aria-modal':'true','aria-label':title||''},el('div.shead',{},el('h2',{},title||''),btn('x',t('close'),()=>close(),'xbtn')),body);
     const wrap=el('div.wrap',{onclick:e=>{ if(e.target===wrap&&!full) close(); }},box);
-    body.append(...[build(close,body)].flat().filter(Boolean)); document.body.append(wrap); wrap.offsetHeight; wrap.classList.add('in');
+    body.append(...[build(close,body)].flat().filter(Boolean)); // the click that follows the opening tap must not reach the new window
+    wrap.style.pointerEvents='none'; setTimeout(()=>wrap.style.pointerEvents='',280); document.body.append(wrap); wrap.offsetHeight; wrap.classList.add('in');
   });
 }
 export const confirmSheet=(title,text,yes,{danger=true}={})=>sheet(title,close=>[text?el('p.note',{},text):null,el('button.big'+(danger?'.danger':''),{onclick:()=>close(true)},yes),el('button.big.plain',{onclick:()=>close(false)},t('cancel'))]);
@@ -49,3 +50,8 @@ export const free=c=>{ c.width=c.height=0; };
 export const toBytes=(c,type='image/jpeg',q=.85)=>new Promise((res,rej)=>c.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a)),rej):rej(new Error('canvas')),type,q));
 export async function loadImage(blob){ const u=URL.createObjectURL(blob); try{ const i=new Image(); i.src=u; await i.decode(); return i; } finally{ setTimeout(()=>URL.revokeObjectURL(u),2000); } }
 export function toCanvas(img,max){ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(1,max/Math.max(w,h)); const c=canvas(w*k,h*k); c.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,c.width,c.height); return c; }
+// Paper and ink colours of a piece of a picture
+export function colorsAt(c,k,r){ const h={}; let d; try{ const t=canvas(r.w*k,r.h*k),g=t.getContext('2d'); g.drawImage(c,-r.x*k,-r.y*k); d=g.getImageData(0,0,t.width,t.height).data; free(t); }catch{ return {bg:'#ffffff',fg:'#111111'}; }
+    for(let i=0;i<d.length;i+=4){ const q=(d[i]>>3)<<10|(d[i+1]>>3)<<5|d[i+2]>>3; const e=h[q]||=[0,0,0,0]; e[0]++; e[1]+=d[i]; e[2]+=d[i+1]; e[3]+=d[i+2]; }
+    const l=Object.values(h).map(e=>({n:e[0],c:[e[1]/e[0],e[2]/e[0],e[3]/e[0]]})).sort((a,b)=>b.n-a.n); if(!l.length) return {bg:'#ffffff',fg:'#111111'}; const b=l[0].c,dist=q=>Math.hypot(q[0]-b[0],q[1]-b[1],q[2]-b[2]); // letters have coloured and pale edges: take the mean of the pixels farthest from the paper
+  let m=0; for(const e of l) if(e.n>1||l.length<8) m=Math.max(m,dist(e.c)); let f=null; const far=l.filter(e=>dist(e.c)>=m*.72),n=far.reduce((s,e)=>s+e.n,0); if(n) f=[0,1,2].map(i=>far.reduce((s,e)=>s+e.c[i]*e.n,0)/n); if(f&&Math.max(...f)-Math.min(...f)<32&&Math.max(...f)<105&&dist([17,17,17])>150) f=[17,17,17]; const hx=q=>'#'+q.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''); return {bg:hx(b),fg:f&&dist(f)>50?hx(f):'#111111'}; }

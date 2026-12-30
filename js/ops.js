@@ -28,7 +28,7 @@ const FONT={sans:'sans',serif:'serif',hand:'hand',cal:'cal'};
 export const fontFile=(f,b,i)=>{ let s=(b?'b':'')+(i&&f!=='hand'?'i':''); return (FONT[f]||'sans')+(s?'-'+s:''); };
 const fcache={};
 export const fontBytes=n=>fcache[n]||=fetch(base+'fonts/'+n+'.ttf').then(r=>{ if(!r.ok) throw new Error('font '+n); return r.arrayBuffer(); }).catch(e=>{ delete fcache[n]; throw e; });
-async function fonts(doc){ doc.registerFontkit(window.fontkit); const m={}; return async n=>m[n]||=await doc.embedFont(await fontBytes(n),{subset:true}); }
+export async function fonts(doc){ doc.registerFontkit(window.fontkit); const m={}; return async n=>m[n]||=await doc.embedFont(await fontBytes(n),{subset:true}); }
 const hex=(L,c)=>L.rgb(parseInt(c.slice(1,3),16)/255,parseInt(c.slice(3,5),16)/255,parseInt(c.slice(5,7),16)/255);
 
 // Text line. Scripts missing from the built-in fonts (or written right to left) are drawn by the system as a picture
@@ -40,7 +40,7 @@ export const lineWidth=(font,s,size,file)=>{ if(covered(font,s)) return font.wid
 
 // Visible-page space, y up, origin at the bottom left of the page as displayed -> PDF user space
 function toUser(tr,H){ const [a,b,c,d,e,f]=tr,D=a*d-b*c; const A=d/D,B=-b/D,C=-c/D,E=a/D,X=(c*f-d*e)/D,Y=(b*e-a*f)/D; return [A,B,-C,-E,C*H+X,E*H+Y]; }
-async function inPage(L,page,info,fn){ page.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(...toUser(info.tr,info.h))); await fn(); page.pushOperators(L.popGraphicsState()); }
+export async function inPage(L,page,info,fn){ page.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(...toUser(info.tr,info.h))); await fn(); page.pushOperators(L.popGraphicsState()); }
 
 // Remove objects nothing refers to, so that deleted content does not stay in the file
 function gc(L,doc){
@@ -62,16 +62,18 @@ function setPages(L,doc,pages){
   for(const p of dropped) x.assign(p.ref,L.PDFNull);
   if(dropped.length){ doc.catalog.delete(N('StructTreeRoot')); doc.catalog.delete(N('MarkInfo')); }
 }
-async function finish(L,doc){ await doc.flush(); gc(L,doc); return save(doc); }
+export async function finish(L,doc){ await doc.flush(); gc(L,doc); return save(doc); }
 
 export const ASC=.98,LH=1.24;
+export const lhOf=o=>o.lh||LH;
+export const NOTES=['note','link','field','box'];
 export const textLines=o=>o.text.split('\n');
 export function pathOf(o){
   const w=o.w,h=o.h,n=v=>+v.toFixed(2);
   switch(o.t){
     case 'ink': { const p=o.pts.map(([x,y])=>[n(x*w),n(y*h)]); if(p.length<2) return `M${p[0][0]} ${p[0][1]} L${p[0][0]+.1} ${p[0][1]}`;
       let d=`M${p[0][0]} ${p[0][1]}`; for(let i=1;i<p.length-1;i++) d+=` Q${p[i][0]} ${p[i][1]} ${n((p[i][0]+p[i+1][0])/2)} ${n((p[i][1]+p[i+1][1])/2)}`; const e=p[p.length-1]; return d+` L${e[0]} ${e[1]}`; }
-    case 'rect': return `M0 0 L${n(w)} 0 L${n(w)} ${n(h)} L0 ${n(h)} Z`;
+    case 'rect': case 'link': case 'field': return `M0 0 L${n(w)} 0 L${n(w)} ${n(h)} L0 ${n(h)} Z`;
     case 'oval': { const k=.5523,a=w/2,b=h/2; return `M0 ${n(b)} C0 ${n(b-b*k)} ${n(a-a*k)} 0 ${n(a)} 0 C${n(a+a*k)} 0 ${n(w)} ${n(b-b*k)} ${n(w)} ${n(b)} C${n(w)} ${n(b+b*k)} ${n(a+a*k)} ${n(h)} ${n(a)} ${n(h)} C${n(a-a*k)} ${n(h)} 0 ${n(b+b*k)} 0 ${n(b)} Z`; }
     case 'line': case 'arrow': { const x1=o.fx?w:0,y1=o.fy?h:0,x2=w-x1,y2=h-y1; let d=`M${n(x1)} ${n(y1)} L${n(x2)} ${n(y2)}`;
       if(o.t==='arrow'){ const a=Math.atan2(y2-y1,x2-x1),s=Math.max(8,o.sw*4); for(const q of [2.6,-2.6]) d+=` M${n(x2)} ${n(y2)} L${n(x2+Math.cos(a+q)*s)} ${n(y2+Math.sin(a+q)*s)}`; } return d; }
@@ -79,11 +81,12 @@ export function pathOf(o){
     case 'cross': return `M${n(w*.14)} ${n(h*.14)} L${n(w*.86)} ${n(h*.86)} M${n(w*.86)} ${n(h*.14)} L${n(w*.14)} ${n(h*.86)}`;
   }
 }
+export const framePath=o=>{ const p=o.size*.35; return `M${-p} ${-p*.3} L${(o.w+p).toFixed(2)} ${-p*.3} L${(o.w+p).toFixed(2)} ${(o.h+p*.3).toFixed(2)} L${-p} ${(o.h+p*.3).toFixed(2)} Z`; };
 async function drawObj(L,doc,page,H,o,font,img){
   if(o.cover){ const c=o.cover; page.drawRectangle({x:c.x,y:H-c.y-c.h,width:c.w,height:c.h,color:hex(L,c.color)}); }
   const r=-(o.r||0)*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);
   page.pushOperators(L.pushGraphicsState(),L.concatTransformationMatrix(1,0,0,1,o.x+o.w/2,H-o.y-o.h/2),L.concatTransformationMatrix(cs,sn,-sn,cs,0,0),L.concatTransformationMatrix(1,0,0,1,-o.w/2,-o.h/2),L.setLineJoin(1));
-  if(o.t==='text'){ const fn=fontFile(o.f,o.b,o.i),f=await font(fn); let i=0; for(const s of textLines(o)){ if(s) await drawLine(doc,page,s,{x:0,y:o.h-(i*LH+ASC)*o.size,size:o.size,font:f,color:hex(L,o.color),opacity:o.op??1},fn); i++; } }
+  if(o.t==='text'){ const fn=fontFile(o.f,o.b,o.i),f=await font(fn); let i=0; for(const s of textLines(o)){ if(s) await drawLine(doc,page,s,{x:0,y:o.h-(i*lhOf(o)+ASC)*o.size,size:o.size,font:f,color:hex(L,o.color),opacity:o.op??1},fn); i++; } if(o.frame) page.drawSvgPath(framePath(o),{x:0,y:o.h,borderColor:hex(L,o.color),borderWidth:o.size*.12}); }
   else if(o.t==='image') page.drawImage(await img(o.src),{x:0,y:0,width:o.w,height:o.h,opacity:o.op??1});
   else page.drawSvgPath(pathOf(o),{x:0,y:o.h,...(o.fill?{color:hex(L,o.fill),opacity:o.op??1}:{}),...(o.sw?{borderColor:hex(L,o.color),borderWidth:o.sw,borderOpacity:o.op??1,borderLineCap:L.LineCapStyle.Round}:{}),...(o.mul?{blendMode:L.BlendMode.Multiply}:{})});
   page.pushOperators(L.popGraphicsState());
@@ -92,7 +95,8 @@ async function drawObj(L,doc,page,H,o,font,img){
 export async function bake(bytes,objs,infos,assets){
   const L=await lib(),doc=await load(bytes),font=await fonts(doc),pages=doc.getPages(),im={};
   const img=async k=>im[k]||=await (assets[k].type==='image/png'?doc.embedPng(assets[k].bytes):doc.embedJpg(assets[k].bytes));
-  for(const p of [...new Set(objs.map(o=>o.p))]) await inPage(L,pages[p],infos[p],async()=>{ for(const o of objs) if(o.p===p) await drawObj(L,doc,pages[p],infos[p].h,o,font,img); });
+  for(const p of [...new Set(objs.map(o=>o.p))]) await inPage(L,pages[p],infos[p],async()=>{ for(const o of objs) if(o.p===p&&!NOTES.includes(o.t)) await drawObj(L,doc,pages[p],infos[p].h,o,font,img); });
+  const an=objs.filter(o=>NOTES.includes(o.t)); if(an.length) await (await import('./more.js')).annotate(L,doc,an,infos,font);
   let out=await save(doc);
   const red=[...new Set(objs.filter(o=>o.redact).map(o=>o.p))]; if(red.length) out=await rasterize(out,red);
   return out;
