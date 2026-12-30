@@ -2,6 +2,7 @@
 import {t} from './i18n.js';
 import {el,icon,btn,sheet,toast,row,pick,busy,safeName} from './util.js';
 import {store} from './util.js';
+import {ribbon,named} from './format.js';
 
 const b64=u=>{ let s=''; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode(...u.subarray(i,i+32768)); return btoa(s); };
 let api,tab='home',rb,qat,find,tabs,panel,dtabs,status,pageIn,zin,zr,open=[],drawn='';
@@ -41,19 +42,27 @@ function keys(){ return sheet(t('dKeys'),()=>[el('table.keys',{},[['Ctrl+O',t('o
 const big=([i,l,f,k])=>el('button.rbb'+(k&&pdf()&&V().editing&&V().tool===k?'.on':''),{title:l,onclick:guard(f)},icon(i),el('span',{},l));
 const small=([i,l,f,k])=>el('button.rbs'+(k&&pdf()&&V().editing&&V().tool===k?'.on':''),{title:l,onclick:guard(f)},icon(i),el('span',{},l));
 const guard=f=>async()=>{ if(document.querySelector('.busy')) return; try{ await f(); }catch(e){ console.error(e); toast(t('err',{e:e.message}),5000); } desk.update(); };
-function draw(){ const N=NAMES(); tabs.replaceChildren(...Object.entries(N).map(([k,n])=>el('button'+(k===tab?'.on':'')+(k==='file'?'.fil':''),{onclick:()=>{ tab=k; draw(); }},n))); const x=panel.scrollLeft; panel.replaceChildren(...TABS[tab]().map(([n,b,s])=>el('section',{},el('div.rgb',{},...(b||[]).map(big),s?.length?el('div.rgs',{},s.map(small)):null),el('small',{},n)))); panel.scrollLeft=x;
+function draw(){ document.documentElement.classList.toggle('doff',!!V()?.office); const N=NAMES(); tabs.replaceChildren(...Object.entries(N).map(([k,n])=>el('button'+(k===tab?'.on':'')+(k==='file'?'.fil':''),{onclick:()=>{ tab=k; draw(); }},n))); const x=panel.scrollLeft; panel.replaceChildren(...TABS[tab]().map(([n,b,s])=>el('section',{},el('div.rgb',{},...(b||[]).map(big),s?.length?el('div.rgs',{},s.map(small)):null),el('small',{},n)))); panel.scrollLeft=x;
   qat.replaceChildren(...[['folder-open',t('openFile')+' (Ctrl+O)',openFiles],['save',t('dSaveAs')+' (Ctrl+S)',()=>file('save')],['printer',t('print')+' (Ctrl+P)',()=>file('print')],['mail',t('mail'),()=>file('mail')],['undo-2',t('undo'),()=>undo(-1)],['redo-2',t('redo'),()=>undo(1)]].map(([i,l,f])=>{ const b=btn(i,l,guard(f)); b.title=l; b.disabled=!V()&&i!=='folder-open'; return b; }));
   open=open.filter(d=>api.docs.includes(d)); if(api.cur&&!open.includes(api.cur)) open.push(api.cur); dtabs.style.display=open.length?'':'none';
   dtabs.replaceChildren(...open.map(d=>el('span.dt'+(d===api.cur?'.on':''),{},el('button',{title:d.name,onclick:guard(async()=>{ if(d!==api.cur&&await leave()) await api.openDoc(d); })},icon(d.kind==='word'?'file-pen':d.kind==='sheet'?'sheet':'file-text'),el('span',{},d.name)),btn('x',t('close'),guard(async()=>{ if(d===api.cur&&!await leave()) return; open=open.filter(x=>x!==d); if(!V()&&open.length&&d!==undefined) await api.openDoc(open[open.length-1]); })))),btn('plus',t('docs'),guard(leave)));
   document.title=api.cur?api.cur.name+' — IlovePDF':'IlovePDF'; status.classList.toggle('none',!pdf()); }
 let last='';
+// ---- phone: the same menu on top of an open PDF, as in the Word and Excel modes
+function phone(){ if(!pdf()||V().mob) return; const v=V(),H=TABS.home(); const tabs={...TABS,
+    file:()=>[[T('gMake'),[['share',T('share'),()=>file('share')],D('toImg','file-image'),['pencil',T('rename'),()=>api.rename(api.cur)],D('props','info'),['settings',T('settings'),api.settings],['x',T('close'),leave]]]],
+    home:()=>[H[2],H[3],H[5],[T('dMore'),[E('select','mouse-pointer-2','tSelect'),E('snap','camera','tSnap'),D('getText','text')]],H[4],[T('dOrg'),[['layers',T('dPages'),async()=>{ if(V().editing) await V().saveEdit(); if(pdf()) api.pagesSheet(api.cur); }]]]]}; delete tabs.help;
+  const N=NAMES(),mk=([i,l,f,k])=>{ const b=named(btn(i,l,guard(f))); if(k) b.dataset.tool=k; return b; };
+  v.mob=el('div.obar.mob'); ribbon(v.mob,Object.entries(tabs).map(([k,f])=>[N[k],...f().map(([n,b,s])=>[n,[...(b||[]),...(s||[])].map(mk)])]),x=>x); v.root.classList.add('hasmob'); v.root.append(v.mob);
+  const y=v.scroller.scrollTop,size=()=>v.root.style.setProperty('--mb',v.mob.offsetHeight+'px'); new ResizeObserver(size).observe(v.mob); size(); v.scroller.scrollTop=y; marks(); }
+function marks(){ const v=pdf()&&V(); if(v?.mob) for(const b of v.mob.querySelectorAll('[data-tool]')) b.classList.toggle('on',v.editing&&v.tool===b.dataset.tool); }
 function tick(){ if(!pdf()||!V().pages?.length) return; const v=V(); if(document.activeElement!==pageIn) pageIn.value=v.cur()+1; pageIn.nextSibling.textContent='/ '+v.pages.length; const p=Math.round(v.s*75); zin.textContent=p+'%'; zr.value=Math.log2(Math.max(.1,v.s)); }
 
 export const desk={on:false,
-  update(){ if(!this.on) return; draw(); tick(); },
+  update(){ if(!this.on) return phone(); draw(); tick(); },
   // Start screen: empty grey field like in big editors, recent documents below
   home(){ const app=document.querySelector('#app'); const L=api.docs.slice(0,60); const m=el('main.dhome',{ondblclick:e=>{ if(!e.target.closest('button,.card')) openFiles(); }},el('div.dtip',{},el('b',{},t('dTip')),el('ul',{},...['dTip1','dTip2','dTip3'].map(k=>el('li',{},t(k))))),L.length?el('div.drec',{},el('h3.gh',{},t('dRecent')),el('div.dgrid',{},L.map(d=>api.card(d,()=>api.openDoc(d))))):null); app.replaceChildren(m); draw(); }};
-export function setupDesk(a){ api=a; if(!(native()||localStorage.desk==='1')) return; desk.on=true; document.documentElement.classList.add('desk');
+export function setupDesk(a){ api=a; if(!(native()||localStorage.desk==='1')){ setInterval(marks,300); return; } desk.on=true; document.documentElement.classList.add('desk');
   qat=el('div.qat'); tabs=el('nav.rtabs'); panel=el('div.rpan'); dtabs=el('div.dtabs'); find=el('input.rfind',{type:'search',placeholder:t('dFind')});
   let n=0; find.addEventListener('keydown',async e=>{ if(e.key!=='Enter') return; const q=find.value.trim(); if(!q) return; const hit=Object.values(TABS).flatMap(f=>f()).flatMap(([, b,s])=>[...(b||[]),...(s||[])]).filter((x,i,l)=>x[1].toLowerCase().includes(q.toLowerCase())&&l.findIndex(y=>y[1]===x[1])===i).slice(0,8); if(pdf()&&!V().editing){ const v=V(); let i=v.root.querySelector('.bar.top input'); if(!i){ await v.searchBar(); i=v.root.querySelector('.bar.top input'); } if(i){ if(i.value===q){ i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); return; } i.value=q; i.dispatchEvent(new Event('input',{bubbles:true})); } if(!hit.length) return; if(n++) return; } if(hit.length&&!pdf()) sheet(t('tools'),close=>hit.map(h=>row(h[0],h[1],null,()=>{ close(); guard(h[2])(); }))); });
   rb=el('header',{id:'rb'},el('div.rtop',{},qat,tabs,find),panel,dtabs);

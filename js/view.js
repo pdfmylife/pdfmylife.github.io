@@ -45,7 +45,7 @@ export class Viewer{
   setScale(s){ this.s=Math.min(Math.max(s,this.fit*.6),this.fit*6); this.pagesEl.style.setProperty('--s',this.s); this.drawSel(); }
   cur(){ const y=this.scroller.scrollTop+this.scroller.clientHeight*.4; let r=0; for(const p of this.pages){ if(p.el.offsetTop<=y) r=p.i; else break; } return r; }
   count(){ if(this.pages?.length) this.counter.textContent=`${this.cur()+1} / ${this.pages.length}`; }
-  goto(i,y=0){ const p=this.pages[i]; this.scroller.scrollTo({top:p.el.offsetTop+y*this.s-110}); }
+  goto(i,y=0){ const p=this.pages[i]; this.scroller.scrollTo({top:p.el.offsetTop+y*this.s-110-(this.mob?.offsetHeight||0)}); }
   paint(p){ if(p.drawn===this.s||p.busy) return; p.busy=true; const d=this.d;
     this.queue=this.queue.then(async()=>{ if(!p.near||this.dead||this.d!==d) return; const s=this.s; const pg=await d.pdf.getPage(p.i+1); const c=await ops.renderPage(pg,s*Math.min(3,devicePixelRatio||1),9e6); if(!p.near||this.d!==d){ free(c); return; } p.cv.replaceWith(c); free(p.cv); p.cv=c; p.drawn=s; }).catch(e=>console.warn('paint',e)).finally(()=>{ p.busy=false; if(p.near&&!this.dead&&this.d===d&&p.drawn&&p.drawn!==this.s) this.paint(p); }); }
   drop(p){ if(p.drawn){ free(p.cv); p.drawn=0; } }
@@ -62,7 +62,7 @@ export class Viewer{
   zoomAt(s,x,y){ const sc=this.scroller,o=this.s,cx=sc.scrollLeft+x-this.pagesEl.offsetLeft,cy=sc.scrollTop+y-this.pagesEl.offsetTop; this.setScale(s); const k=this.s/o; sc.scrollLeft=cx*k-x+this.pagesEl.offsetLeft; sc.scrollTop=cy*k-y+this.pagesEl.offsetTop; this.repaint(); }
 
   readBars(){ this.root.classList.remove('edit'); this.props.replaceChildren();
-    this.top.replaceChildren(btn('chevron-left',t('back'),()=>this.hooks.back()),el('button.ttl',{onclick:()=>this.hooks.rename()},this.meta.name),btn('search',t('searchDoc'),()=>this.searchBar()));
+    this.top.replaceChildren(btn('chevron-left',t('back'),()=>this.hooks.back()),el('button.ttl',{onclick:()=>this.hooks.rename()},this.meta.name),btn('search',t('searchDoc'),()=>this.searchBar()),btn('share',t('share'),()=>this.hooks.share()));
     this.bottom.replaceChildren(tbtn('pen-line',t('edit'),()=>this.startEdit()),tbtn('signature',t('sign'),()=>this.startEdit().then(()=>this.pickSign())),tbtn('layout-grid',t('pages'),()=>this.hooks.pages()),tbtn('wrench',t('more'),()=>this.hooks.tools()),tbtn('share',t('share'),()=>this.hooks.share(),'accent')); }
 
   // ---- search
