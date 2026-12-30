@@ -555,5 +555,8 @@
 "dStart": "Open or create",
 "newPdf": "New PDF",
 "dDrop": "You can simply drag a file into this window",
-"newXlS": "New Excel"
+"newXlS": "New Excel",
+"readFull": "Read full screen",
+"readD": "Tap the page to bring the menu back",
+"goPage": "Go to page"
 }
