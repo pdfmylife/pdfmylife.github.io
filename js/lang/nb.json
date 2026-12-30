@@ -198,5 +198,8 @@
 "redo": "Gjør om",
 "bold": "Halvfet",
 "italic": "Kursiv",
-"otherLangs": "Annet språk"
+"otherLangs": "Annet språk",
+"resize": "Tekststørrelse",
+"resizeD": "Gjør skriften større eller mindre i hele dokumentet",
+"resizeNote": "Det lages et nytt dokument, og originalen endres ikke. Teksten settes opp på nytt, så tabeller, spalter og tegninger kan flytte seg eller forsvinne."
 }

@@ -198,5 +198,8 @@
 "redo": "Yinele",
 "bold": "Kalın",
 "italic": "İtalik",
-"otherLangs": "Başka dil"
+"otherLangs": "Başka dil",
+"resize": "Metin boyutu",
+"resizeD": "Tüm belgede yazıyı büyütün veya küçültün",
+"resizeNote": "Yeni bir belge oluşturulur, özgün belge değişmez. Metin yeniden yerleştirilir: tablolar, sütunlar ve çizimler kayabilir veya kaybolabilir."
 }

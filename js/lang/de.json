@@ -198,5 +198,8 @@
 "redo": "Wiederholen",
 "bold": "Fett",
 "italic": "Kursiv",
-"otherLangs": "Andere Sprache"
+"otherLangs": "Andere Sprache",
+"resize": "Textgröße",
+"resizeD": "Schrift im ganzen Dokument vergrößern oder verkleinern",
+"resizeNote": "Es entsteht ein neues Dokument, das Original bleibt unverändert. Der Text wird neu umbrochen: Tabellen, Spalten und Zeichnungen können verrutschen oder verloren gehen."
 }

@@ -198,5 +198,8 @@
 "redo": "Gentag",
 "bold": "Fed",
 "italic": "Kursiv",
-"otherLangs": "Andet sprog"
+"otherLangs": "Andet sprog",
+"resize": "Tekststørrelse",
+"resizeD": "Gør skriften større eller mindre i hele dokumentet",
+"resizeNote": "Der oprettes et nyt dokument, og originalen ændres ikke. Teksten sættes op på ny, så tabeller, spalter og tegninger kan flytte sig eller forsvinde."
 }

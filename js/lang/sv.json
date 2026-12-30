@@ -198,5 +198,8 @@
 "redo": "Gör om",
 "bold": "Fet",
 "italic": "Kursiv",
-"otherLangs": "Annat språk"
+"otherLangs": "Annat språk",
+"resize": "Textstorlek",
+"resizeD": "Gör texten större eller mindre i hela dokumentet",
+"resizeNote": "Ett nytt dokument skapas och originalet ändras inte. Texten sätts om, så tabeller, spalter och ritningar kan flyttas eller försvinna."
 }

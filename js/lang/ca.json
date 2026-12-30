@@ -198,5 +198,8 @@
 "redo": "Refés",
 "bold": "Negreta",
 "italic": "Cursiva",
-"otherLangs": "Un altre idioma"
+"otherLangs": "Un altre idioma",
+"resize": "Mida del text",
+"resizeD": "Amplia o redueix la lletra de tot el document",
+"resizeNote": "Es crea un document nou i l'original no canvia. El text es torna a compondre: les taules, columnes i dibuixos es poden moure o perdre."
 }

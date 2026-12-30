@@ -198,5 +198,8 @@
 "redo": "Rehacer",
 "bold": "Negrita",
 "italic": "Cursiva",
-"otherLangs": "Otro idioma"
+"otherLangs": "Otro idioma",
+"resize": "Tamaño del texto",
+"resizeD": "Aumentar o reducir la letra en todo el documento",
+"resizeNote": "Se crea un documento nuevo y el original no cambia. El texto se vuelve a componer: las tablas, columnas y dibujos pueden moverse o perderse."
 }

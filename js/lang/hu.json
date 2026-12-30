@@ -198,5 +198,8 @@
 "redo": "Újra",
 "bold": "Félkövér",
 "italic": "Dőlt",
-"otherLangs": "Másik nyelv"
+"otherLangs": "Másik nyelv",
+"resize": "Szövegméret",
+"resizeD": "Betűk nagyítása vagy kicsinyítése a teljes dokumentumban",
+"resizeNote": "Új dokumentum készül, az eredeti nem változik. A szöveg újratördelődik: a táblázatok, hasábok és rajzok elmozdulhatnak vagy eltűnhetnek."
 }

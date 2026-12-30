@@ -198,5 +198,8 @@
 "redo": "Rétablir",
 "bold": "Gras",
 "italic": "Italique",
-"otherLangs": "Autre langue"
+"otherLangs": "Autre langue",
+"resize": "Taille du texte",
+"resizeD": "Agrandir ou réduire la police dans tout le document",
+"resizeNote": "Un nouveau document est créé, l'original ne change pas. Le texte est remis en page : tableaux, colonnes et dessins peuvent se décaler ou disparaître."
 }

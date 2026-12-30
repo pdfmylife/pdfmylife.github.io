@@ -198,5 +198,8 @@
 "redo": "Uveljavi",
 "bold": "Krepko",
 "italic": "Ležeče",
-"otherLangs": "Drug jezik"
+"otherLangs": "Drug jezik",
+"resize": "Velikost besedila",
+"resizeD": "Povečaj ali pomanjšaj pisavo v celotnem dokumentu",
+"resizeNote": "Nastane nov dokument, izvirnik se ne spremeni. Besedilo se postavi na novo: tabele, stolpci in risbe se lahko premaknejo ali izginejo."
 }

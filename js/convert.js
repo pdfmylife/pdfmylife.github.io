@@ -44,7 +44,7 @@ async function print(f,secs){
         else { const c=L.rgb(...i.c); await ops.drawLine(doc,pg,i.s,{x:X(i.x),y:Y(i.base),size:i.size*k,font:await font(i.fn),color:c,opacity:i.a},i.fn); for(const [n,q] of [['underline',.12],['line-through',-.28]]) if(i.deco.includes(n)) pg.drawRectangle({x:X(i.x),y:Y(i.base+q*i.size),width:i.w*k,height:Math.max(.5,i.size*k*.06),color:c}); } } } }
   if(!doc.getPageCount()) doc.addPage([595.28,841.89]); return ops.save(doc); }
 const A4=[794,1123];
-async function flow(body){ const f=await frame(); try{ const d=f.contentDocument.createElement('div'); d.className='flow'; d.append(...[...body.childNodes].map(n=>f.contentDocument.adoptNode(n))); d.style.paddingTop='57px'; f.contentDocument.body.append(d); return await print(f,[{el:d,page:A4,m:57,x:57,k:.75}]); } finally{ f.remove(); } }
+export async function flow(body){ const f=await frame(); try{ const d=f.contentDocument.createElement('div'); d.className='flow'; d.append(...[...body.childNodes].map(n=>f.contentDocument.adoptNode(n))); d.style.paddingTop='57px'; f.contentDocument.body.append(d); return await print(f,[{el:d,page:A4,m:57,x:57,k:.75}]); } finally{ f.remove(); } }
 const plain=s=>{ const d=document.implementation.createHTMLDocument('').body,p=document.createElement('pre'); p.style.fontFamily='PSans'; p.textContent=s.replace(/\r\n?/g,'\n').replace(/\t/g,'    '); d.append(p); return flow(d); };
 export function decode(u){ if(u[0]===255&&u[1]===254) return new TextDecoder('utf-16le').decode(u); if(u[0]===254&&u[1]===255) return new TextDecoder('utf-16be').decode(u); try{ return new TextDecoder('utf-8',{fatal:true}).decode(u); }catch{ return new TextDecoder('windows-1251').decode(u); } }
 

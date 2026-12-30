@@ -198,5 +198,8 @@
 "redo": "Perdaryti",
 "bold": "Paryškintas",
 "italic": "Kursyvas",
-"otherLangs": "Kita kalba"
+"otherLangs": "Kita kalba",
+"resize": "Teksto dydis",
+"resizeD": "Padidinti arba sumažinti viso dokumento šriftą",
+"resizeNote": "Bus sukurtas naujas dokumentas, pradinis nepasikeis. Tekstas išdėstomas iš naujo: lentelės, stulpeliai ir brėžiniai gali pasislinkti arba dingti."
 }

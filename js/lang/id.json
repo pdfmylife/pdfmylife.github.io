@@ -198,5 +198,8 @@
 "redo": "Ulangi",
 "bold": "Tebal",
 "italic": "Miring",
-"otherLangs": "Bahasa lain"
+"otherLangs": "Bahasa lain",
+"resize": "Ukuran teks",
+"resizeD": "Perbesar atau perkecil huruf di seluruh dokumen",
+"resizeNote": "Dokumen baru akan dibuat, yang asli tidak berubah. Teks ditata ulang, jadi tabel, kolom, dan gambar garis bisa bergeser atau hilang."
 }

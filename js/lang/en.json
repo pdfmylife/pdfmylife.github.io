@@ -198,5 +198,8 @@
 "redo": "Redo",
 "bold": "Bold",
 "italic": "Italic",
-"otherLangs": "Other language"
+"otherLangs": "Other language",
+"resize": "Text size",
+"resizeD": "Make the font larger or smaller in the whole document",
+"resizeNote": "This makes a new document; the original stays as it is. The text is laid out again, so tables, columns and drawings may shift or be lost."
 }

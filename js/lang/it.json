@@ -198,5 +198,8 @@
 "redo": "Ripristina",
 "bold": "Grassetto",
 "italic": "Corsivo",
-"otherLangs": "Altra lingua"
+"otherLangs": "Altra lingua",
+"resize": "Dimensione testo",
+"resizeD": "Ingrandisci o riduci il carattere in tutto il documento",
+"resizeNote": "Viene creato un nuovo documento, l'originale non cambia. Il testo viene reimpaginato: tabelle, colonne e disegni possono spostarsi o andare persi."
 }

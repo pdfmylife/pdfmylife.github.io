@@ -198,5 +198,8 @@
 "redo": "Làm lại",
 "bold": "Đậm",
 "italic": "Nghiêng",
-"otherLangs": "Ngôn ngữ khác"
+"otherLangs": "Ngôn ngữ khác",
+"resize": "Cỡ chữ",
+"resizeD": "Phóng to hoặc thu nhỏ chữ trong cả tài liệu",
+"resizeNote": "Một tài liệu mới được tạo, bản gốc không đổi. Văn bản được dàn lại nên bảng, cột và hình vẽ có thể bị lệch hoặc mất."
 }

@@ -198,5 +198,8 @@
 "redo": "Ponów",
 "bold": "Pogrubienie",
 "italic": "Kursywa",
-"otherLangs": "Inny język"
+"otherLangs": "Inny język",
+"resize": "Rozmiar tekstu",
+"resizeD": "Powiększ lub zmniejsz czcionkę w całym dokumencie",
+"resizeNote": "Powstanie nowy dokument, oryginał się nie zmieni. Tekst zostanie ułożony od nowa: tabele, kolumny i rysunki mogą się przesunąć lub zniknąć."
 }

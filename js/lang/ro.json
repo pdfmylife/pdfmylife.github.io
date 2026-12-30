@@ -198,5 +198,8 @@
 "redo": "Refaceți",
 "bold": "Aldin",
 "italic": "Cursiv",
-"otherLangs": "Altă limbă"
+"otherLangs": "Altă limbă",
+"resize": "Dimensiunea textului",
+"resizeD": "Mărește sau micșorează literele în tot documentul",
+"resizeNote": "Se creează un document nou, originalul nu se schimbă. Textul este așezat din nou: tabelele, coloanele și desenele se pot deplasa sau pierde."
 }

@@ -40,3 +40,4 @@ input,textarea,select{width:100%;font:inherit;font-size:17px;color:var(--ink);ba
 #boot img{border-radius:21px}#boot i{width:26px;height:26px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;opacity:.45;animation:bootspin .9s linear infinite}#boot.bad i{display:none}
 #boot p{margin:0;font-size:14px;font-weight:400;opacity:.75;white-space:pre-line;overflow-wrap:anywhere}#boot button{min-width:64px;min-height:48px;border-radius:14px;border:1px solid currentColor;background:none;color:inherit;font-size:24px}#boot button[hidden]{display:none}
 @keyframes bootspin{to{transform:rotate(1turn)}}
+.szv{min-width:44px;text-align:center;font-variant-numeric:tabular-nums;font-weight:660}.szp{background:#fff;color:#111;border-radius:14px;padding:12px 14px;height:150px;overflow:hidden;line-height:1.35;overflow-wrap:anywhere}

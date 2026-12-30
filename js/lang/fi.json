@@ -198,5 +198,8 @@
 "redo": "Tee uudelleen",
 "bold": "Lihavoitu",
 "italic": "Kursivoitu",
-"otherLangs": "Muu kieli"
+"otherLangs": "Muu kieli",
+"resize": "Tekstin koko",
+"resizeD": "Suurenna tai pienennä koko asiakirjan tekstiä",
+"resizeNote": "Tästä syntyy uusi asiakirja, eikä alkuperäinen muutu. Teksti taitetaan uudelleen, joten taulukot, palstat ja piirrokset voivat siirtyä tai kadota."
 }

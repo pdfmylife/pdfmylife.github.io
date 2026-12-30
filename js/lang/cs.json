@@ -198,5 +198,8 @@
 "redo": "Znovu",
 "bold": "Tučné",
 "italic": "Kurzíva",
-"otherLangs": "Jiný jazyk"
+"otherLangs": "Jiný jazyk",
+"resize": "Velikost textu",
+"resizeD": "Zvětšit nebo zmenšit písmo v celém dokumentu",
+"resizeNote": "Vznikne nový dokument, původní se nezmění. Text se rozvrhne znovu: tabulky, sloupce a výkresy se mohou posunout nebo zmizet."
 }

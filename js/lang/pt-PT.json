@@ -198,5 +198,8 @@
 "redo": "Refazer",
 "bold": "Negrito",
 "italic": "Itálico",
-"otherLangs": "Outro idioma"
+"otherLangs": "Outro idioma",
+"resize": "Tamanho do texto",
+"resizeD": "Aumentar ou diminuir a letra em todo o documento",
+"resizeNote": "É criado um novo documento e o original não muda. O texto é paginado de novo: tabelas, colunas e desenhos podem deslocar-se ou perder-se."
 }

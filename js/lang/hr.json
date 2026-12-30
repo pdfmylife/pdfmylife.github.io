@@ -198,5 +198,8 @@
 "redo": "Ponovi",
 "bold": "Podebljano",
 "italic": "Kurziv",
-"otherLangs": "Drugi jezik"
+"otherLangs": "Drugi jezik",
+"resize": "Veličina teksta",
+"resizeD": "Povećaj ili smanji slova u cijelom dokumentu",
+"resizeNote": "Nastaje novi dokument, a izvornik se ne mijenja. Tekst se ponovno slaže: tablice, stupci i crteži mogu se pomaknuti ili nestati."
 }

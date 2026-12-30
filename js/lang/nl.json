@@ -198,5 +198,8 @@
 "redo": "Opnieuw",
 "bold": "Vet",
 "italic": "Cursief",
-"otherLangs": "Andere taal"
+"otherLangs": "Andere taal",
+"resize": "Tekstgrootte",
+"resizeD": "Letters in het hele document groter of kleiner maken",
+"resizeNote": "Er wordt een nieuw document gemaakt, het origineel verandert niet. De tekst wordt opnieuw opgemaakt: tabellen, kolommen en tekeningen kunnen verschuiven of verdwijnen."
 }

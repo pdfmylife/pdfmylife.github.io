@@ -198,5 +198,8 @@
 "redo": "Buat Semula",
 "bold": "Tebal",
 "italic": "Italik",
-"otherLangs": "Bahasa lain"
+"otherLangs": "Bahasa lain",
+"resize": "Saiz teks",
+"resizeD": "Besarkan atau kecilkan huruf dalam seluruh dokumen",
+"resizeNote": "Dokumen baharu akan dibuat, yang asal tidak berubah. Teks disusun semula, jadi jadual, lajur dan lukisan mungkin beralih atau hilang."
 }
