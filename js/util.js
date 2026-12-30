@@ -40,7 +40,7 @@ export const quiet=()=>{ const e=new Error('cancelled'); e.name='Quiet'; return 
 export const pick=(accept,{multiple,capture}={})=>new Promise(res=>{ const f=el('input',{type:'file',accept,multiple:!!multiple,style:'position:fixed;left:-99px;opacity:0'}); if(capture) f.setAttribute('capture',capture);
   f.addEventListener('change',()=>{ res([...f.files]); f.remove(); }); f.addEventListener('cancel',()=>{ res([]); f.remove(); }); document.body.append(f); f.click(); });
 
-let dbp; const db=()=>dbp||=new Promise((res,rej)=>{ const r=indexedDB.open('ipdf',1); r.onupgradeneeded=()=>{ for(const s of ['docs','files','prev','sigs','drafts']) r.result.createObjectStore(s); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+let dbp; const db=()=>dbp||=new Promise((res,rej)=>{ const go=n=>{ const r=indexedDB.open('ipdf',1); let ok=false; if(n) setTimeout(()=>{ if(!ok) go(n-1); },3000); r.onupgradeneeded=()=>{ for(const s of ['docs','files','prev','sigs','drafts']) r.result.createObjectStore(s); }; r.onsuccess=()=>{ ok=true; res(r.result); }; r.onerror=()=>{ ok=true; dbp=null; rej(r.error); }; }; go(2); });
 const tx=async(s,m,f)=>{ const d=await db(); return new Promise((res,rej)=>{ const x=d.transaction(s,m); const q=f(x.objectStore(s)); x.oncomplete=()=>res(q?.result); x.onabort=x.onerror=()=>rej(x.error||q?.error); }); };
 export const store={ get:(s,k)=>tx(s,'readonly',o=>o.get(k)), all:s=>tx(s,'readonly',o=>o.getAll()), put:(s,k,v)=>tx(s,'readwrite',o=>o.put(v,k)), del:(s,k)=>tx(s,'readwrite',o=>o.delete(k)) };
 

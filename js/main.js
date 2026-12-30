@@ -4,7 +4,7 @@ import * as ops from './ops.js';
 import {Viewer} from './view.js';
 import {scanSession} from './scan.js';
 // Present only inside the iPhone app: real Mail, Print and Share windows
-const native=window.webkit?.messageHandlers?.native;
+const AN=window.AndroidNative; const native=window.webkit?.messageHandlers?.native||(AN&&{postMessage:async m=>{ if(m.files){ AN.begin(); for(const f of m.files){ const e=AN.add(f.name,f.type,f.data); if(e) throw new Error(e); } } AN.run(m.op,m.text||''); }});
 const b64=u=>{ let s=''; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode(...u.subarray(i,i+32768)); return btoa(s); };
 const app=$('#app'); let docs=[],tab='docs',query='',view=null,cur=null;
 const bytesOf=async id=>new Uint8Array(await store.get('files',id));
@@ -28,7 +28,7 @@ function closeDoc(){ const r=view?.root; view?.destroy(); r?.remove(); view=null
 
 // ---- sending. navigator.share must run directly in the tap, so files are prepared first
 function exportSheet(files,{keep}={}){ const F=files.map(f=>new File([f.bytes],safeName(f.name),{type:f.type})),one=files.length===1; const share=op=>{ if(native) return busy(t('busy'),async()=>native.postMessage({op,files:files.map(f=>({name:safeName(f.name),type:f.type,data:b64(f.bytes)}))})); if(navigator.canShare?.({files:F})) navigator.share({files:F}).catch(e=>{ if(e.name!=='AbortError') toast(t('err',{e:e.message})); }); else { for(const f of F){ const a=el('a',{href:URL.createObjectURL(f),download:f.name}); document.body.append(a); a.click(); a.remove(); } toast(t('noShare')); } };
-  return sheet(one?t('ready'):t('filesReady',{n:files.length}),close=>[el('p.note',{},one?`${files[0].name}, ${fmtSize(files[0].bytes.length)}`:fmtSize(files.reduce((s,f)=>s+f.bytes.length,0))),row('mail',t('mail'),native?null:t('mailD'),()=>share('mail')),row('printer',t('print'),native?null:t('printD'),()=>share('print')),row('share',t('toFiles'),t('toFilesD'),()=>share('share')),keep?row('file-plus',t('keep'),t('keepD'),()=>busy(t('busy'),async()=>{ for(const f of files) await addDoc(f.name.replace(/\.pdf$/i,''),f.bytes); close(); if(!view) home(); toast(t('saved')); })):null]); }
+  return sheet(one?t('ready'):t('filesReady',{n:files.length}),close=>[el('p.note',{},one?`${files[0].name}, ${fmtSize(files[0].bytes.length)}`:fmtSize(files.reduce((s,f)=>s+f.bytes.length,0))),row('mail',t('mail'),native?null:t('mailD'),()=>share('mail')),row('printer',t('print'),native?null:t('printD'),()=>share('print')),row('share',t('toFiles'),(AN?t('toFilesD').replace('iCloud','Google Drive'):t('toFilesD')),()=>share('share')),AN?row('download',t('save'),'Download/IlovePDF',()=>share('save')):null,keep?row('file-plus',t('keep'),t('keepD'),()=>busy(t('busy'),async()=>{ for(const f of files) await addDoc(f.name.replace(/\.pdf$/i,''),f.bytes); close(); if(!view) home(); toast(t('saved')); })):null]); }
 const pdfFile=(name,bytes)=>({name:safeName(name)+'.pdf',type:'application/pdf',bytes});
 
 // ---- pages
@@ -81,8 +81,15 @@ function home(){ const y=$('.home')?.scrollTop||0; const list=()=>{ const f=docs
   const nav=(k,i)=>{ const b=tbtn(i,t(k),()=>{ tab=k; home(); $('.home').scrollTop=0; },tab===k?'on':''); return b; };
   app.replaceChildren(main,el('nav.bar.bottom.nav',{},nav('docs','file-text'),btn('plus',t('add'),addSheet,'fab'),nav('tools','wrench'))); main.scrollTop=y; }
 
-theme(); await setLang(localStorage.lang||detectLang()); store.all('docs').then(d=>{ docs=d.sort((a,b)=>b.mod-a.mod); home(); native?.postMessage({op:'ready'}); }).catch(e=>{ console.error(e); home(); toast(t('err',{e:e.message}),6000); });
-window.__open=(name,data)=>{ if(view&&!view.editing) closeDoc(); return importFiles([new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name)],{openIt:!view}); };
+theme(); await setLang(localStorage.lang||detectLang());
+// The storage may answer late or never: the screen opens anyway and the list is filled in when it arrives
+let shown=false; const first=()=>{ if(shown) return; shown=true; try{ home(); window.__booted?.(); }catch(e){ console.error(e); window.__bootfail?.(e); } native?.postMessage({op:'ready'}); };
+setTimeout(first,1500);
+store.all('docs').then(d=>{ const have=new Set(docs.map(x=>x.id)); docs=[...docs,...d.filter(x=>!have.has(x.id))].sort((a,b)=>b.mod-a.mod); if(shown){ if(!view) home(); } else first(); }).catch(e=>{ console.error(e); first(); toast(t('err',{e:e.message}),6000); });
+window.__openFile=f=>{ if(view&&!view.editing) closeDoc(); return importFiles([f],{openIt:!view}); };
+window.__open=(name,data)=>window.__openFile(new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name));
+// Android back button: true when there was something to close
+window.__back=()=>{ if($('.busy')) return true; const x=[...document.querySelectorAll('.wrap.in .xbtn')].pop(); if(x){ x.click(); return true; } const s=$('.scan .txt'); if(s){ s.click(); return true; } if(view){ if(view.editing) view.cancelEdit(); else if($('.viewer .bar.top input')) [...document.querySelectorAll('.viewer .bar.top button')].pop().click(); else closeDoc(); return true; } if(tab!=='docs'){ tab='docs'; home(); return true; } return false; };
 addEventListener('dragover',e=>e.preventDefault()); addEventListener('drop',e=>{ e.preventDefault(); if(e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').then(r=>{ r.addEventListener('updatefound',()=>{ const w=r.installing; w.addEventListener('statechange',()=>{ if(w.state==='installed'&&navigator.serviceWorker.controller) sheet(t('newVer'),close=>[el('button.big',{onclick:()=>{ w.postMessage('skip'); close(); if(!view?.editing) navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true}); }},t('reload'))]); }); }); }).catch(e=>console.warn('sw',e));
+if(!native&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').then(r=>{ r.addEventListener('updatefound',()=>{ const w=r.installing; w.addEventListener('statechange',()=>{ if(w.state==='installed'&&navigator.serviceWorker.controller) sheet(t('newVer'),close=>[el('button.big',{onclick:()=>{ w.postMessage('skip'); close(); if(!view?.editing) navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true}); }},t('reload'))]); }); }); }).catch(e=>console.warn('sw',e));
 window.__app={ops,importFiles,addDoc,openDoc,exportSheet,run,readFile,get view(){return view},get docs(){return docs},pagesSheet,scanSession,home};
