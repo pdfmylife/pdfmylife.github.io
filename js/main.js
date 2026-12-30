@@ -4,7 +4,7 @@ import * as ops from './ops.js';
 import {Viewer} from './view.js';
 import {scanSession} from './scan.js';
 // Present only inside the iPhone app: real Mail, Print and Share windows
-const AN=window.AndroidNative; const native=window.webkit?.messageHandlers?.native||(AN&&{postMessage:async m=>{ if(m.files){ AN.begin(); for(const f of m.files){ const e=AN.add(f.name,f.type,f.data); if(e) throw new Error(e); } } AN.run(m.op,m.text||''); }});
+const AN=window.AndroidNative,MA=window.MacNative; const native=window.webkit?.messageHandlers?.native||MA||(AN&&{postMessage:async m=>{ if(m.files){ AN.begin(); for(const f of m.files){ const e=AN.add(f.name,f.type,f.data); if(e) throw new Error(e); } } AN.run(m.op,m.text||''); }});
 const b64=u=>{ let s=''; for(let i=0;i<u.length;i+=32768) s+=String.fromCharCode(...u.subarray(i,i+32768)); return btoa(s); };
 const app=$('#app'); let docs=[],tab='docs',query='',view=null,cur=null;
 const bytesOf=async id=>new Uint8Array(await store.get('files',id));
@@ -28,7 +28,7 @@ function closeDoc(){ const r=view?.root; view?.destroy(); r?.remove(); view=null
 
 // ---- sending. navigator.share must run directly in the tap, so files are prepared first
 function exportSheet(files,{keep}={}){ const F=files.map(f=>new File([f.bytes],safeName(f.name),{type:f.type})),one=files.length===1; const share=op=>{ if(native) return busy(t('busy'),async()=>native.postMessage({op,files:files.map(f=>({name:safeName(f.name),type:f.type,data:b64(f.bytes)}))})); if(navigator.canShare?.({files:F})) navigator.share({files:F}).catch(e=>{ if(e.name!=='AbortError') toast(t('err',{e:e.message})); }); else { for(const f of F){ const a=el('a',{href:URL.createObjectURL(f),download:f.name}); document.body.append(a); a.click(); a.remove(); } toast(t('noShare')); } };
-  return sheet(one?t('ready'):t('filesReady',{n:files.length}),close=>[el('p.note',{},one?`${files[0].name}, ${fmtSize(files[0].bytes.length)}`:fmtSize(files.reduce((s,f)=>s+f.bytes.length,0))),row('mail',t('mail'),native?null:t('mailD'),()=>share('mail')),row('printer',t('print'),native?null:t('printD'),()=>share('print')),row('share',t('toFiles'),(AN?t('toFilesD').replace('iCloud','Google Drive'):t('toFilesD')),()=>share('share')),AN?row('download',t('save'),'Download/IlovePDF',()=>share('save')):null,keep?row('file-plus',t('keep'),t('keepD'),()=>busy(t('busy'),async()=>{ for(const f of files) await addDoc(f.name.replace(/\.pdf$/i,''),f.bytes); close(); if(!view) home(); toast(t('saved')); })):null]); }
+  return sheet(one?t('ready'):t('filesReady',{n:files.length}),close=>[el('p.note',{},one?`${files[0].name}, ${fmtSize(files[0].bytes.length)}`:fmtSize(files.reduce((s,f)=>s+f.bytes.length,0))),row('mail',t('mail'),native?null:t('mailD'),()=>share('mail')),row('printer',t('print'),MA?'Preview, ⌘P':native?null:t('printD'),()=>share('print')),row('share',MA?t('share'):t('toFiles'),MA?'AirDrop, Telegram, Viber':(AN?t('toFilesD').replace('iCloud','Google Drive'):t('toFilesD')),()=>share('share')),AN?row('download',t('save'),'Download/IlovePDF',()=>share('save')):MA?row('download',t('save'),null,()=>share('save')):null,keep?row('file-plus',t('keep'),t('keepD'),()=>busy(t('busy'),async()=>{ for(const f of files) await addDoc(f.name.replace(/\.pdf$/i,''),f.bytes); close(); if(!view) home(); toast(t('saved')); })):null]); }
 const pdfFile=(name,bytes)=>({name:safeName(name)+'.pdf',type:'application/pdf',bytes});
 
 // ---- pages
