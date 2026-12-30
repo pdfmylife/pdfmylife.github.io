@@ -15,7 +15,7 @@ export function fontSheet(cur){ return sheet(t('font'),(close,body)=>{ const box
 
 /** Menu on top as in Word and Excel: tabs, each with one or two rows of buttons. A tap on the open tab folds it. tabs: [name,...groups], group: [caption,...rows] */
 export function ribbon(root,tabs,t=tr){ const heads=[],pans=[]; let open=1; const draw=()=>{ heads.forEach((b,i)=>{ b.classList.toggle('on',i===open); b.setAttribute('aria-selected',i===open); }); pans.forEach((p,i)=>p.hidden=i!==open); };
-  tabs.forEach(([name,...rows],i)=>{ heads.push(el('button.rtab',{type:'button',role:'tab',onclick:()=>{ open=open===i?-1:i; draw(); }},t(name))); pans.push(el('div.rp.scr',{role:'tabpanel'},...rows.map(([cap,...r])=>el('div.rg',{role:'group','aria-label':t(cap)},...r.map(l=>el('div.line',{},...l)),el('span.cap',{},t(cap)))))); });
+  tabs.forEach(([name,...rows],i)=>{ heads.push(el('button.rtab',{type:'button',role:'tab',onclick:e=>{ open=open===i?-1:i; draw(); const h=e.currentTarget; h.parentNode.scrollTo({left:h.offsetLeft-h.parentNode.offsetLeft-(h.parentNode.clientWidth-h.offsetWidth)/2,behavior:'smooth'}); }},t(name))); pans.push(el('div.rp.scr',{role:'tabpanel'},...rows.map(([cap,...r])=>el('div.rg',{role:'group','aria-label':t(cap)},...r.map(l=>el('div.line',{},...l)),el('span.cap',{},t(cap)))))); });
   root.replaceChildren(el('div.otabs.scr',{role:'tablist'},...heads),...pans); draw();
   // a press on the menu must not take the focus from the text, otherwise the keyboard closes
   for(const ev of ['pointerdown','mousedown']) root.addEventListener(ev,e=>{ if(!e.target.closest('input')) e.preventDefault(); }); }
