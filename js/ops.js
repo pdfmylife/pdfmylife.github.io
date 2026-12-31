@@ -98,20 +98,46 @@ async function drawObj(L,doc,page,H,o,font,img){
 }
 /** objs: [{p, ...}]; infos: per page {w,h,tr}; assets: key -> {bytes,type} */
 export async function bake(bytes,objs,infos,assets){
+  const own=objs.filter(o=>o.t==='elem'||o.t==='tsize'); if(own.length){ const {change}=await import('./content.js'); for(const p of [...new Set(own.map(o=>o.p))]) bytes=await change(bytes,p,p,own,infos[p],assets); objs=objs.filter(o=>!own.includes(o)); if(!objs.length) return bytes; }
   const L=await lib(),doc=await load(bytes),font=await fonts(doc),pages=doc.getPages(),im={};
   const img=async k=>im[k]||=await (assets[k].type==='image/png'?doc.embedPng(assets[k].bytes):doc.embedJpg(assets[k].bytes));
   for(const p of [...new Set(objs.map(o=>o.p))]) await inPage(L,pages[p],infos[p],async()=>{ for(const o of objs) if(o.p===p&&!NOTES.includes(o.t)) await drawObj(L,doc,pages[p],infos[p].h,o,font,img); });
   const an=objs.filter(o=>NOTES.includes(o.t)); if(an.length) await (await import('./more.js')).annotate(L,doc,an,infos,font);
   let out=await save(doc);
-  const red=[...new Set(objs.filter(o=>o.redact).map(o=>o.p))]; if(red.length) out=await rasterize(out,red);
+  const red=[...new Set(objs.filter(o=>o.redact).map(o=>o.p))]; if(red.length) out=await rasterize(out,red,{hide:p=>objs.filter(o=>o.p===p).flatMap(hides)});
   return out;
 }
-/** Replace pages with pictures of themselves */
-export async function rasterize(bytes,idx,{dpi=200,q=.88,progress}={}){
-  const L=await lib(),doc=await load(bytes),pages=doc.getPages().slice();
-  await withPdf(bytes,async pdf=>{ let n=0; for(const i of idx){ progress?.(++n,idx.length); const pg=await pdf.getPage(i+1),v=pg.getViewport({scale:1}),c=await renderPage(pg,dpi/72),im=await doc.embedJpg(await toBytes(c,'image/jpeg',q)); free(c);
-    const tmp=await L.PDFDocument.create(); tmp.addPage([v.width,v.height]); const [np]=await doc.copyPages(tmp,[0]); np.drawImage(im,{x:0,y:0,width:v.width,height:v.height}); pages[i]=np; pg.cleanup(); } });
-  setPages(L,doc,pages); return finish(L,doc);
+/** Places an object closes: text under them must not be offered, copied or kept */
+export const hides=o=>[(o.redact||o.t==='patch'||o.t==='image'||o.t==='rect'&&o.fill&&!o.mul&&(o.fop??o.op??1)>.99)&&{x:o.x,y:o.y,w:o.w,h:o.h},o.cover].filter(Boolean);
+let mctx; /** Text pieces without the words that touch any of the boxes; positions inside a piece are measured, so there is a margin */
+export function unhide(items,boxes){
+  if(!boxes.length) return items; mctx||=canvas(1,1).getContext('2d'); const out=[];
+  for(const i of items){ const s=i.str??i.s,z=i.size,near=boxes.filter(b=>i.a?i.x-Math.max(i.w,z)<b.x+b.w&&i.x+Math.max(i.w,z)>b.x&&i.base-Math.max(i.w,z)<b.y+b.h&&i.base+Math.max(i.w,z)>b.y:i.x<b.x+b.w+1&&i.x+i.w>b.x-1&&i.base-z*.85<b.y+b.h&&i.base+z*.2>b.y);
+    if(!near.length){ out.push(i); continue; } if(i.a||i.rtl) continue;
+    mctx.font=`${i.b?'bold ':''}20px ${i.css||'sans-serif'}`; const k=i.w/(mctx.measureText(s).width||1),m=Math.max(z*.35,i.w*.02); let run=null; const end=()=>{ if(run) out.push(run); run=null; };
+    for(const q of s.matchAll(/\S+/g)){ const x=i.x+mctx.measureText(s.slice(0,q.index)).width*k,w=mctx.measureText(q[0]).width*k; if(near.some(b=>x-m<b.x+b.w&&x+w+m>b.x)){ end(); continue; } if(run){ run.s+=' '+q[0]; run.w=x+w-run.x; } else run={...i,x,w,s:q[0],cs:true}; if('str' in i) run.str=run.s; } end(); }
+  return out;
+}
+/** Words of a page that can be seen in its picture c: what is closed by a frame, a cover or a picture is left out */
+async function seen(pg,v,c,boxes){
+  const {pageItems,visible,pictures}=await import('./resize.js'),k=c.width/v.width,words=[]; mctx||=canvas(1,1).getContext('2d');
+  const pics=(await pictures(pg,v)).filter(b=>(b.x1-b.x0)*(b.y1-b.y0)<v.width*v.height*.5).map(b=>({x:b.x0,y:b.y0,w:b.x1-b.x0,h:b.y1-b.y0}));
+  for(const i of unhide((await pageItems(pg,v)).filter(i=>!i.a&&!i.rtl),[...boxes,...pics])){ mctx.font=`${i.b?'bold ':''}20px sans-serif`; const q=i.w/(mctx.measureText(i.s).width||1); for(const m of i.s.matchAll(/\S+/g)) words.push({...i,s:m[0],x:i.x+mctx.measureText(i.s.slice(0,m.index)).width*q,w:mctx.measureText(m[0]).width*q}); }
+  return visible(words,c,k);
+}
+// A field keeps its value apart from the page: fields of replaced pages go too
+function dropFields(L,doc,pages){
+  const N=L.PDFName.of,x=doc.context,af=doc.catalog.lookup(N('AcroForm')); if(!(af instanceof L.PDFDict)) return; const dead=new Set();
+  for(const p of pages){ dead.add(p.ref); const a=p.node.lookup(N('Annots')); if(a instanceof L.PDFArray) for(const r of a.asArray()) dead.add(r); }
+  const walk=ar=>{ if(!(ar instanceof L.PDFArray)) return; for(let n=ar.size()-1;n>=0;n--){ const r=ar.get(n),d=x.lookup(r); if(!(d instanceof L.PDFDict)){ ar.remove(n); continue; } const kids=d.lookup(N('Kids')); if(kids instanceof L.PDFArray){ const had=kids.size(); walk(kids); if(had&&!kids.size()) ar.remove(n); } else if(dead.has(r)||dead.has(d.get(N('P')))) ar.remove(n); } };
+  walk(af.lookup(N('Fields'))); af.delete(N('XFA')); if(af.lookup(N('CO'))) af.delete(N('CO'));
+}
+/** Replace pages with pictures of themselves; with hide(page) -> boxes the rest of the text stays searchable */
+export async function rasterize(bytes,idx,{dpi=200,q=.88,progress,hide}={}){
+  const L=await lib(),doc=await load(bytes),pages=doc.getPages().slice(),gone=[]; let font;
+  await withPdf(bytes,async pdf=>{ let n=0; for(const i of idx){ progress?.(++n,idx.length); const pg=await pdf.getPage(i+1),v=pg.getViewport({scale:1}),c=await renderPage(pg,dpi/72),im=await doc.embedJpg(await toBytes(c,'image/jpeg',q)),ws=hide?await seen(pg,v,c,hide(i)):[]; free(c);
+    const tmp=await L.PDFDocument.create(); tmp.addPage([v.width,v.height]); const [np]=await doc.copyPages(tmp,[0]); np.drawImage(im,{x:0,y:0,width:v.width,height:v.height}); if(ws.length){ const f=await (await (font||=fonts(doc)))('sans'); for(const w of ws){ if(!covered(f,w.s)) continue; const n=f.widthOfTextAtSize(w.s,w.size)||1; np.pushOperators(L.setCharacterSqueeze(Math.min(300,Math.max(30,w.w/n*100)))); np.drawText(w.s+' ',{x:w.x,y:v.height-w.base,size:w.size,font:f,renderMode:L.TextRenderingMode.Invisible}); } } gone.push(pages[i]); pages[i]=np; pg.cleanup(); } });
+  if(hide) dropFields(L,doc,gone); setPages(L,doc,pages); return finish(L,doc);
 }
 /** list: [{i,rot,dup}|{blank:[w,h],rot}|{src:Uint8Array,i,rot}] */
 export async function arrange(bytes,list){
@@ -171,6 +197,14 @@ export async function fillForm(bytes,vals,flat){
 export async function setProps(bytes,title,author){ const d=await load(bytes); d.setTitle(title); d.setAuthor(author); return save(d); }
 export async function getProps(bytes){ const d=await load(bytes); return {title:d.getTitle()||'',author:d.getAuthor()||''}; }
 
+/** Wipes the ruled lines of tables: recognition takes them for letters or drops whole rows */
+function unrule(c){
+  const g=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height,im=g.getImageData(0,0,W,H),d=im.data,n=W*H,ink=new Uint8Array(n),line=new Uint8Array(n),M=Math.max(W,H),min=Math.round(M*.03),thick=Math.max(3,Math.round(M*.0025));
+  for(let i=0;i<n;i++) ink[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11<215?1:0;
+  const pass=(A,B,sa,sb)=>{ line.fill(0); for(let a=0;a<A;a++) for(let b=0;b<B;){ if(!ink[a*sa+b*sb]){ b++; continue; } let e=b; while(e<B&&ink[a*sa+e*sb]) e++; if(e-b>=min) for(let q=b;q<e;q++) line[a*sa+q*sb]=1; b=e; }
+    for(let b=0;b<B;b++) for(let a=0;a<A;){ if(!line[a*sa+b*sb]){ a++; continue; } let e=a; while(e<A&&line[e*sa+b*sb]) e++; if(e-a<=thick) for(let q=a;q<e;q++){ const i=(q*sa+b*sb)*4; d[i]=d[i+1]=d[i+2]=255; } a=e; } };
+  pass(H,W,W,1); pass(W,H,1,W); g.putImageData(im,0,0);
+}
 export async function ocr(bytes,langs,only){
   busyText(t('ocrLoad')); if(!window.Tesseract) await script('lib/tesseract.min.js');
   const w=await window.Tesseract.createWorker(langs,1,{workerPath:base+'lib/tesseract.worker.min.js',corePath:base+'ocr',langPath:base+'ocr',workerBlobURL:false,cacheMethod:'none',gzip:true});
@@ -178,7 +212,7 @@ export async function ocr(bytes,langs,only){
     const L=await lib(),doc=await load(bytes),font=await (await fonts(doc))('sans'),pages=doc.getPages();
     await withPdf(bytes,async pdf=>{ for(let i=0;i<pages.length;i++){ if(only!=null&&i!==only) continue; busyText(t('ocrP',{a:i+1,b:pages.length}));
       const pg=await pdf.getPage(i+1),v=pg.getViewport({scale:1}); if((await pg.getTextContent()).items.some(x=>x.str.trim())) continue;
-      const c=await renderPage(pg,2500/Math.max(v.width,v.height)),k=c.width/v.width,{data}=await w.recognize(c,{},{blocks:true,text:false}); free(c);
+      const c=await renderPage(pg,3600/Math.max(v.width,v.height)); unrule(c); const k=c.width/v.width,{data}=await w.recognize(c,{},{blocks:true,text:false}); free(c);
       const ws=(data.blocks||[]).flatMap(b=>b.paragraphs).flatMap(p=>p.lines).flatMap(l=>l.words.map((x,n)=>({x:/ukr|rus/.test(langs)&&(/^N[¢°º]\.?$/.test(x.text)||/^([МM][еeоo]|N[eеoо9])$/.test(x.text)&&/^\d/.test(l.words[n+1]?.text||''))?{...x,text:'№'}:x,l}))).filter(({x})=>x.confidence>30&&x.text.trim()); words+=ws.length;
       await inPage(L,pages[i],{w:v.width,h:v.height,tr:v.transform},()=>{ const lz=new Map(); for(const {x,l} of ws){ const z=(x.bbox.x1-x.bbox.x0)/k/(font.widthOfTextAtSize(x.text,1)||1); lz.has(l)?lz.get(l).push(z):lz.set(l,[z]); } for(const a of lz.values()) a.sort((p,q)=>p-q); for(const {x,l} of ws){ const W=(x.bbox.x1-x.bbox.x0)/k,a=lz.get(l),size=Math.max(1,a[a.length>>1]); pages[i].pushOperators(L.setCharacterSqueeze(Math.min(300,Math.max(30,W/(font.widthOfTextAtSize(x.text,size)||1)*100)))); const y=v.height-(l.baseline?(l.baseline.y0+l.baseline.y1)/2:x.bbox.y1)/k; pages[i].drawText(x.text+' ',{x:x.bbox.x0/k,y,size,font,renderMode:L.TextRenderingMode.Invisible}); } }); pg.cleanup(); } });
     return {bytes:words?await save(doc):bytes,words};
