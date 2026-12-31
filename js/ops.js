@@ -98,7 +98,7 @@ async function drawObj(L,doc,page,H,o,font,img){
 }
 /** objs: [{p, ...}]; infos: per page {w,h,tr}; assets: key -> {bytes,type} */
 export async function bake(bytes,objs,infos,assets){
-  const own=objs.filter(o=>o.t==='elem'||o.t==='tsize'); if(own.length){ const {change}=await import('./content.js'); for(const p of [...new Set(own.map(o=>o.p))]) bytes=await change(bytes,p,p,own,infos[p],assets); objs=objs.filter(o=>!own.includes(o)); if(!objs.length) return bytes; }
+  objs=objs.map(({hid,...o})=>o); const own=objs.filter(o=>o.t==='elem'||o.t==='tsize'||o.t==='order'||o.under); if(own.length){ const {change}=await import('./content.js'); for(const p of [...new Set(own.map(o=>o.p))]) bytes=await change(bytes,p,p,own,infos[p],assets); objs=objs.filter(o=>!own.includes(o)); if(!objs.length) return bytes; }
   const L=await lib(),doc=await load(bytes),font=await fonts(doc),pages=doc.getPages(),im={};
   const img=async k=>im[k]||=await (assets[k].type==='image/png'?doc.embedPng(assets[k].bytes):doc.embedJpg(assets[k].bytes));
   for(const p of [...new Set(objs.map(o=>o.p))]) await inPage(L,pages[p],infos[p],async()=>{ for(const o of objs) if(o.p===p&&!NOTES.includes(o.t)) await drawObj(L,doc,pages[p],infos[p].h,o,font,img); });
@@ -108,7 +108,7 @@ export async function bake(bytes,objs,infos,assets){
   return out;
 }
 /** Places an object closes: text under them must not be offered, copied or kept */
-export const hides=o=>[(o.redact||o.t==='patch'||o.t==='image'||o.t==='rect'&&o.fill&&!o.mul&&(o.fop??o.op??1)>.99)&&{x:o.x,y:o.y,w:o.w,h:o.h},o.cover].filter(Boolean);
+export const hides=o=>o.under||o.hid?[]:[(o.redact||o.t==='patch'||o.t==='image'||o.t==='rect'&&o.fill&&!o.mul&&(o.fop??o.op??1)>.99)&&{x:o.x,y:o.y,w:o.w,h:o.h},o.cover].filter(Boolean);
 let mctx; /** Text pieces without the words that touch any of the boxes; positions inside a piece are measured, so there is a margin */
 export function unhide(items,boxes){
   if(!boxes.length) return items; mctx||=canvas(1,1).getContext('2d'); const out=[];
